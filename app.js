@@ -34,7 +34,23 @@ const MARKETS = [
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = n => '$' + n.toFixed(2);
+// Currency: the store sets its own rounded US prices, so each Canadian price is looked up (as of 22 Dec 2026)
+const USD = { 3: 3, 5: 4, 6: 5, 7: 5, 8: 6, 10: 8, 11: 8, 12: 9, 14: 10, 15: 11, 16: 12, 18: 13, 22: 16, 25: 17.78, 26: 19, 28: 20, 33: 24, 35: 25, 45: 33, 50: 35.57, 63: 45, 70: 50, 73: 52, 75: 53.35, 100: 71.14, 125: 88.92, 150: 107, 165: 118, 195: 139 };
+let cur = 'CAD';
+try { if (localStorage.getItem('hsc-cur') === 'USD') cur = 'USD'; } catch { /* private mode */ }
+const conv = n => cur === 'USD' ? USD[n] ?? Math.round(n * .7114 * 100) / 100 : n;
+const fmt = n => '$' + n.toFixed(2) + (cur === 'USD' ? ' USD' : '');
+const money = n => `<span data-n="${n}">${fmt(conv(n))}</span>`; // data-n is the Canadian price, so a switch can update it in place
+const optionName = t => esc(t).replace(' CAD', '<i class="us">&nbsp;CAD</i>');
+const curPick = (id, label) => `<label class="cur"><span class="${label ? '' : 'sr'}">Country and currency</span><select id="${id}" data-cur><option value="CAD">${label ? 'Canada (CAD $)' : 'CAD $'}</option><option value="USD">${label ? 'United States (USD $)' : 'USD $'}</option></select></label>`;
+function setCur(c, tell) {
+  cur = c === 'USD' ? 'USD' : 'CAD';
+  try { localStorage.setItem('hsc-cur', cur); } catch { /* private mode */ }
+  document.body.classList.toggle('usd', cur === 'USD');
+  $$('[data-cur]').forEach(s => { s.value = cur; }); $$('[data-n]').forEach(e => { e.textContent = fmt(conv(+e.dataset.n)); });
+  if ($('#cart').open) drawCart();
+  if (tell) say(cur === 'USD' ? 'Prices are now in US dollars' : 'Prices are now in Canadian dollars');
+}
 const img = (src, w) => (src.startsWith('http') ? src : CDN + src) + '?width=' + w;
 const byH = Object.fromEntries(PRODUCTS.map(p => [p.h, p]));
 const cost = v => v.w ? `<s><span class="sr">Was </span>${money(v.w)}</s> <span class="sr">now </span>${money(v.p)}` : money(v.p);
@@ -84,27 +100,27 @@ function addToCart(id, q = 1, note = '', props = null) {
 function checkoutUrl() {
   const qty = {};
   cart.forEach(l => { qty[l.id] = (qty[l.id] || 0) + l.q; });
-  return `${STORE}/cart/${Object.entries(qty).map(([i, q]) => i + ':' + q).join(',')}`;
+  return `${STORE}/cart/${Object.entries(qty).map(([i, q]) => i + ':' + q).join(',')}?country=${cur === 'USD' ? 'US' : 'CA'}`;
 }
 // Choices such as bundle bars or a gift recipient are posted, so personal details never sit in a web address
 function checkoutButton() {
   if (!cart.some(l => l.props)) return `<a class="btn wide" href="${esc(checkoutUrl())}" target="_blank" rel="noopener">Check out</a>`;
   const f = (n, v) => `<input type="hidden" name="${esc(n)}" value="${esc(v)}">`;
-  return `<form method="post" action="${STORE}/cart/add" target="_blank" rel="noopener">${cart.map((l, i) => f(`items[${i}][id]`, l.id) + f(`items[${i}][quantity]`, l.q) + Object.entries(l.props || {}).map(([k, v]) => f(`items[${i}][properties][${k}]`, v)).join('')).join('')}${f('return_to', '/cart')}<button class="btn wide">Check out</button></form>`;
+  return `<form method="post" action="${STORE}/cart/add?country=${cur === 'USD' ? 'US' : 'CA'}" target="_blank" rel="noopener">${cart.map((l, i) => f(`items[${i}][id]`, l.id) + f(`items[${i}][quantity]`, l.q) + Object.entries(l.props || {}).map(([k, v]) => f(`items[${i}][properties][${k}]`, v)).join('')).join('')}${f('return_to', '/cart')}<button class="btn wide">Check out</button></form>`;
 }
 const closeX = '<button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>';
 let meter = 0;
 function drawCart() {
-  const total = cart.reduce((n, l) => n + findV(l.id).v.p * l.q, 0), left = FREE_SHIP - total, emailed = cart.every(l => findV(l.id).p.h === 'gift-card');
+  const total = cart.reduce((n, l) => n + findV(l.id).v.p * l.q, 0), left = FREE_SHIP - total, emailed = cart.every(l => findV(l.id).p.h === 'gift-card'), us = cur === 'USD';
   $('#cart').innerHTML = `<div class="dw"><div class="dw-head"><h2>Your cart</h2>${closeX}</div>${cart.length ? `
-    <div class="ship"${emailed ? ' hidden' : ''}>${left > 0 ? `${money(left)} away from free shipping in Canada` : 'Your order ships free in Canada'}<div class="meter"><i style="width:${Math.min(100, total / FREE_SHIP * 100)}%"></i></div></div>
+    <div class="ship"${emailed || us ? ' hidden' : ''}>${left > 0 ? `${fmt(left)} away from free shipping in Canada` : 'Your order ships free in Canada'}<div class="meter"><i style="width:${Math.min(100, total / FREE_SHIP * 100)}%"></i></div></div>
     <div class="dw-body">${cart.map((l, i) => { const { p, v } = findV(l.id); return `<div class="cline">
-      <img src="${img(p.m[0], 200)}" alt=""><div><h3><a href="#/p/${p.h}">${esc(p.n)}</a></h3><small>${esc([p.v.length > 1 ? v.t.replace(' CAD', '') : l.note ? '' : p.k, l.note].filter(Boolean).join('. '))}</small>
+      <img src="${img(p.m[0], 200)}" alt=""><div><h3><a href="#/p/${p.h}">${esc(p.n)}</a></h3><small>${esc([p.v.length > 1 ? us ? v.t : v.t.replace(' CAD', '') : l.note ? '' : p.k, l.note].filter(Boolean).join('. '))}</small>
       <span class="qty"><button data-line="${i}" data-d="-1" aria-label="One less ${esc(p.n)}">−</button><output>${l.q}</output><button data-line="${i}" data-d="1" aria-label="One more ${esc(p.n)}">+</button></span>
       <button class="rm" data-line="${i}" data-d="0" aria-label="Remove ${esc(p.n)}">Remove</button></div>
-      <span class="price">${money(v.p * l.q)}</span></div>`; }).join('')}</div>
-    <div class="dw-foot"><div class="sum"><span>Subtotal</span><span class="price">${money(total)}</span></div>
-      <p>${emailed ? 'Gift cards are sent by email, so there is no shipping.' : `${left > 0 ? 'Shipping is a flat $15 in Canada. ' : ''}Taxes are added at checkout.`}</p>
+      <span class="price">${fmt(conv(v.p) * l.q)}</span></div>`; }).join('')}</div>
+    <div class="dw-foot"><div class="sum"><span>Subtotal</span><span class="price">${fmt(cart.reduce((n, l) => n + conv(findV(l.id).v.p) * l.q, 0))}</span></div>
+      <p>${emailed ? 'Gift cards are sent by email, so there is no shipping.' : us ? 'Shipping to the United States and any taxes are worked out at checkout.' : `${left > 0 ? 'Shipping is a flat $15 in Canada. ' : ''}Taxes are added at checkout.`}</p>
       ${checkoutButton()}</div>` : `
     <div class="dw-body"><div class="empty"><p>Nothing here yet. Most people start with a bar of soap.</p><a class="btn" href="#/shop/soap">Shop soap</a></div></div>`}</div>`;
   const to = Math.min(100, total / FREE_SHIP * 100);
@@ -239,7 +255,7 @@ const views = {
   home: () => `
   <section class="hero"><div class="hero-copy"><h1>${'Natural soap, made by hand in Quebec'.split(' ').map((w, i) => `<span class="word"><span style="--i:${i}">${w}</span></span>`).join(' ')}</h1>
     <p>Cold process bars, bath and body care in small batches, scented only with pure essential oils.</p>
-    <div class="acts"><a class="btn pale" href="#/shop">Shop everything</a><a class="link" href="#/p/${BUNDLE}">Pick five bars for $45</a></div>
+    <div class="acts"><a class="btn pale" href="#/shop">Shop everything</a><a class="link" href="#/p/${BUNDLE}">Pick five bars for ${money(45)}</a></div>
     <a class="hero-score" href="#/reviews">${stars(SCORE.avg)} ${SCORE.avg} from ${SCORE.total} reviews</a></div>
     <div class="hero-art">${[1, 2, 3, 4, 5, 6].map(i => `<span class="lf lf${i}" aria-hidden="true"><img src="images/leaf-${[1, 2, 3, 2, 3, 1][i - 1]}.webp" alt=""></span>`).join('')}
       <img class="hand" src="images/hand.webp" srcset="images/hand.webp 1400w, images/hand-2800.webp 2800w" sizes="(max-width:760px) 120vw, 860px" width="1400" height="1203" alt="A hand holding a stack of five handmade soaps topped with dried flowers" fetchpriority="high"><span class="lf lf7" aria-hidden="true"><img src="images/leaf-3.webp" alt=""></span></div></section>
@@ -288,7 +304,7 @@ const views = {
     P = { p, id: first.id, q: 1, picks: [], shot: 0 };
     const opts = p.v.length === 1 ? '' : p.v.length > 6
       ? `<div style="margin-top:24px"><label class="lab" for="variant">${p.c.includes('gifts') ? 'Label or option' : 'Option'}</label><select id="variant">${p.v.map(v => `<option value="${v.id}" ${v.a ? '' : 'disabled'}>${esc(v.t)}</option>`).join('')}</select></div>`
-      : `<fieldset><legend>Choose an option</legend><div class="opts">${p.v.map(v => `<label><input type="radio" name="variant" value="${v.id}" ${v.id === first.id ? 'checked' : ''} ${v.a ? '' : 'disabled'}><span>${esc(v.t.replace(' CAD', ''))}</span></label>`).join('')}</div></fieldset>`;
+      : `<fieldset><legend>Choose an option</legend><div class="opts">${p.v.map(v => `<label><input type="radio" name="variant" value="${v.id}" ${v.id === first.id ? 'checked' : ''} ${v.a ? '' : 'disabled'}><span>${optionName(v.t)}</span></label>`).join('')}</div></fieldset>`;
     const related = stockFirst(PRODUCTS.filter(x => x !== p && inStock(x) && (p.s ? x.s === p.s : x.c.includes(cat)))).slice(0, 4);
     return `<nav class="crumb" aria-label="Breadcrumb"><div class="in"><a href="#/shop">Shop</a>${cat ? ` / <a href="#/shop/${cat}">${CATS[cat]}</a>` : ''}</div></nav>
     <section class="product"><div class="gallery"><button class="enlarge" data-zoom aria-label="Enlarge photo"><img class="main" style="background-image:url(${img(p.m[0], 600)})" src="${img(p.m[0], 1200)}" alt="${esc(p.n + ', ' + p.k)}"></button>
@@ -302,7 +318,7 @@ const views = {
         <div class="buyrow">${ok ? `<span class="qty"><button data-q="-1" aria-label="One less">−</button><output id="p-q">1</output><button data-q="1" aria-label="One more">+</button></span><button class="btn" id="p-add">Add to cart</button>` : '<button class="btn" disabled>Sold out</button>'}</div>
         <button class="link plain" data-share>Share</button>
         ${ok ? '' : `<p>${p.s ? `Similar scents are in stock. <a class="link" href="#/shop/all/${p.s}">See ${SCENTS[p.s][0].toLowerCase()}</a>` : `<a class="link" href="#/shop/${cat || ''}">See what is in stock</a>`}</p>`}
-        ${h === 'gift-card' || /mothers-milk|party-favours/.test(h) ? '' : '<p class="shipline">Free shipping in Canada over $125, otherwise $15 flat. Local pickup and delivery around Hudson.</p>'}
+        ${h === 'gift-card' || /mothers-milk|party-favours/.test(h) ? '' : '<p class="shipline"><span class="ca">Free shipping in Canada over $125, otherwise $15 flat. Local pickup and delivery around Hudson.</span><span class="us">Shipping to the United States is worked out at checkout.</span></p>'}
         ${p.i ? `<details><summary>Ingredients</summary><p>${esc(p.i)}</p></details>` : ''}
         ${p.u ? `<details open><summary>How to use it</summary><p>${esc(p.u)}</p></details>` : ''}
         <details><summary>Shipping and returns</summary><p>Orders go out by Canada Post within three business days, with tracking. We can't take returns on skin care, but if something arrives damaged, send us photos and we'll help.</p></details>
@@ -348,7 +364,7 @@ const views = {
     `<section style="padding:0 var(--gut) 100px"><div class="in"><ul class="rows shops">${RETAILERS.map(([n, u]) => `<li><b>${esc(n)}</b><a href="https://${u}" target="_blank" rel="noopener">${u}</a></li>`).join('')}</ul><p style="margin-top:34px">Want to stock us? <a class="link" href="#/wholesale">Wholesale</a></p></div></section>`,
 
   shipping: () => pageHead('Shipping and returns') + `<section style="padding:0 var(--gut) 100px"><div class="in terms">
-    <div><h3>Across Canada</h3><p>$15 flat rate, or free over $125. Orders leave by Canada Post within three business days, with a tracking number.</p></div>
+    <div><h3>Across Canada</h3><p>$15 CAD flat rate, or free over $125 CAD. Orders leave by Canada Post within three business days, with a tracking number.</p></div>
     <div><h3>Local delivery</h3><p>Hudson, Saint-Lazare, Rigaud, Les Cèdres, Vaudreuil-Dorion, Les Coteaux, Saint-Polycarpe and Sainte-Marthe.</p></div>
     <div><h3>Returns</h3><p>Because these are skin care products, we can't accept returns or exchanges.</p></div>
     <div><h3>Damaged in transit</h3><p>Contact us right away with clear photos of the product and its packaging.</p><a class="link" href="#/contact">Contact us</a></div></div></section>`,
@@ -387,8 +403,8 @@ if (matchMedia('(hover:hover)').matches) document.addEventListener('pointermove'
 }, { passive: true });
 
 function customCards() {
-  return `<div><img src="${img('7AB55798-8C5B-4B7B-8D8E-2D02B45D6B9A.jpg', 1000)}" alt="Uncut loaves of cream-coloured soap" loading="lazy"><h2>Breast milk soap</h2><p>A keepsake made with your own milk and gentle oils and butters. From $150 a batch, for Montreal-area families.</p><a class="link" href="#/p/copy-of-mothers-milk-natural-breast-milk-soap-custom-order">Order a batch</a></div>
-    <div><img src="${img('partyfavours3.jpg', 1000)}" alt="Small green soaps with custom printed labels beside lily of the valley" loading="lazy"><h2>Wedding and party favours</h2><p>Forty mini soaps with a label we design together. $195 for the set.</p><a class="link" href="#/p/party-favours-natural-mini-soaps">Choose a scent</a></div>`;
+  return `<div><img src="${img('7AB55798-8C5B-4B7B-8D8E-2D02B45D6B9A.jpg', 1000)}" alt="Uncut loaves of cream-coloured soap" loading="lazy"><h2>Breast milk soap</h2><p>A keepsake made with your own milk and gentle oils and butters. From ${money(150)} a batch, for Montreal-area families.</p><a class="link" href="#/p/copy-of-mothers-milk-natural-breast-milk-soap-custom-order">Order a batch</a></div>
+    <div><img src="${img('partyfavours3.jpg', 1000)}" alt="Small green soaps with custom printed labels beside lily of the valley" loading="lazy"><h2>Wedding and party favours</h2><p>Forty mini soaps with a label we design together. ${money(195)} for the set.</p><a class="link" href="#/p/party-favours-natural-mini-soaps">Choose a scent</a></div>`;
 }
 
 /* shop filtering */
@@ -549,7 +565,10 @@ document.addEventListener('submit', e => {
 addEventListener('hashchange', route);
 
 /* start */
-$('#menu').innerHTML = `<div class="dw"><div class="dw-head"><h2>Menu</h2>${closeX}</div><nav class="dw-body m-links" aria-label="Mobile"><a href="#/">Home</a><a href="#/shop">Shop everything</a>${Object.entries(CATS).map(([k, n]) => `<a class="sub" href="#/shop/${k}">${n}</a>`).join('')}<a href="#/custom">Custom + favours</a><a href="#/markets">Markets</a><a href="#/about">About us</a><a href="#/reviews">Reviews</a><a href="#/contact">Contact</a><a href="#/wholesale">Wholesale</a></nav></div>`;
+$('#menu').innerHTML = `<div class="dw"><div class="dw-head"><h2>Menu</h2>${closeX}</div><nav class="dw-body m-links" aria-label="Mobile"><a href="#/">Home</a><a href="#/shop">Shop everything</a>${Object.entries(CATS).map(([k, n]) => `<a class="sub" href="#/shop/${k}">${n}</a>`).join('')}<a href="#/custom">Custom + favours</a><a href="#/markets">Markets</a><a href="#/about">About us</a><a href="#/reviews">Reviews</a><a href="#/contact">Contact</a><a href="#/wholesale">Wholesale</a>${curPick('cur-menu', true)}</nav></div>`;
+$('#cur-top').outerHTML = curPick('cur-top'); $('#cur-foot').outerHTML = curPick('cur-foot', true);
+document.addEventListener('change', e => { if (e.target.matches('[data-cur]')) setCur(e.target.value, true); });
 $('#notice').hidden = !(now >= new Date(2026, 11, 18) && now < new Date(2027, 0, 6));
 saveCart();
+setCur(cur);
 route();

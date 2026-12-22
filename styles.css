@@ -59,6 +59,15 @@ main:focus{outline:0}
 .tools{display:flex;align-items:center;gap:10px}
 .icon{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0}
 .icon svg{width:23px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+.usd .ca,body:not(.usd) .us{display:none}
+.opts i{font-style:normal}
+.cur select{appearance:none;min-height:44px;padding:0 26px 0 10px;border:0;border-radius:2px;font:inherit;font-size:16px;color:inherit;cursor:pointer;background:no-repeat right 8px center/11px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23808a83' stroke-width='1.6'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E")}
+.cur option{color:var(--ink);background:#fff}
+.foot-cur,.m-links .cur{display:block}
+.foot-cur{max-width:1320px;margin:44px auto -28px}
+.foot-cur .cur,.m-links .cur{display:grid;gap:8px;justify-items:start}
+.foot-cur select,.m-links .cur select{border:1px solid currentColor;padding:0 36px 0 14px;background-position:right 14px center}
+.m-links .cur{margin-top:26px;padding-bottom:20px}
 .cart-btn{position:relative;width:52px;height:44px;display:grid;place-items:center start;background:none;border:0;padding:0 0 0 8px}
 .cart-btn svg{width:26px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 #cart-count{position:absolute;top:0;left:25px;display:grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:var(--leaf);color:#fff;font-size:13px;line-height:1;font-variant-numeric:tabular-nums}
@@ -395,8 +404,8 @@ details[open]::details-content{height:auto}
 @keyframes vt-out{to{opacity:0}}
 @keyframes vt-in{from{opacity:0;transform:translateY(16px)}}
 
-@media(max-width:1420px){.top .logo{font-size:0;gap:0}.nav{font-size:16px}}
-@media(max-width:1180px){
+@media(max-width:1600px){.top .logo{font-size:0;gap:0}.nav{font-size:16px}}
+@media(max-width:1240px){
   .top .logo{font-size:1.45rem;gap:14px}
   .nav{display:none}.menu-btn{display:grid;margin-left:-10px}
   .top{grid-template-columns:1fr auto 1fr}.tools{justify-content:end}
@@ -405,7 +414,7 @@ details[open]::details-content{height:auto}
   .nav{display:none}.menu-btn{display:grid;margin-left:-10px}
   .top{grid-template-columns:1fr auto 1fr;height:76px;gap:8px}
   .logo i{width:54px;height:58px}.logo img{width:67px}
-  .tools{justify-content:end;gap:4px}
+  .tools{justify-content:end;gap:4px}.tools .cur{display:none}
   .grid,.scent .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .scent{grid-template-columns:minmax(0,1fr)}
   .scent-tabs{flex-direction:row;overflow-x:auto;gap:24px;border-bottom:1px solid #c9bab5;scrollbar-width:none}
