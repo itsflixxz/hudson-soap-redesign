@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hudson Soap Co.</title>
+<meta name="description" content="Small-batch natural soap, bath and body products, made by hand in Quebec.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&family=Gilda+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<p id="notice" class="notice" hidden>Holiday break, December 23 to January 5. Order any time; parcels ship starting January 5.</p>
+
+<header class="top">
+  <button id="menu-btn" class="icon menu-btn" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+  <a class="logo" href="#/" aria-label="Hudson Soap Co. home"><i><img src="https://cdn.shopify.com/s/files/1/0068/9845/0499/files/HSC_logo_1PP_8bfc7c13-dd6b-4e81-96fc-202f02281821.png?width=400" alt=""></i>Hudson Soap Co.</a>
+  <nav class="nav" aria-label="Main">
+    <a href="#/">Home</a>
+    <a href="#/shop/winter">New + seasonal</a>
+    <div class="dd"><button id="shop-btn" aria-expanded="false" aria-controls="shop-menu">Shop <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg></button>
+      <div id="shop-menu" class="dd-menu"><a href="#/shop">All products</a><a href="#/shop/soap">Soap</a><a href="#/shop/bath">Bath</a><a href="#/shop/body">Body</a><a href="#/shop/face">Face</a><a href="#/shop/gifts">Gifts</a><a href="#/shop/home">For the home</a></div></div>
+    <a href="#/custom">Custom + favours</a>
+    <a href="#/markets">Markets</a>
+    <a href="#/about">About us</a>
+    <a href="#/contact">Contact</a>
+    <a href="#/wholesale">Wholesale</a>
+  </nav>
+  <div class="tools">
+    <button id="search-btn" class="icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+    <button id="cart-btn" class="cart-btn" aria-label="Open cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 4h2.6l2.4 11.2h10.6l2.2-8.2H5.8"/><circle cx="9" cy="19" r="1.4"/><circle cx="16.6" cy="19" r="1.4"/></svg><span id="cart-count">0</span></button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1"><noscript>This page needs JavaScript to show the shop.</noscript></main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <form class="signup" data-demo>
+      <h2>New bars, four times a year</h2>
+      <p>Hear about each seasonal collection before it sells out.</p>
+      <div class="field-row"><label class="sr" for="news-email">Email address</label><input id="news-email" type="email" placeholder="Email address" autocomplete="email" required><button class="btn pale">Subscribe</button></div>
+      <p class="form-msg" role="status"></p>
+    </form>
+    <nav aria-label="Shop"><h3>Shop</h3><a href="#/shop/winter">New + seasonal</a><a href="#/shop/soap">Soap</a><a href="#/shop/bath">Bath</a><a href="#/shop/body">Body</a><a href="#/shop/face">Face</a><a href="#/shop/gifts">Gifts</a><a href="#/shop/home">For the home</a></nav>
+    <nav aria-label="Company"><h3>Company</h3><a href="#/about">About us</a><a href="#/reviews">Reviews</a><a href="#/markets">Markets</a><a href="#/wholesale">Wholesale</a><a href="#/retailers">Retailers</a><a href="#/contact">Contact</a></nav>
+    <nav aria-label="Help"><h3>Help</h3><a href="#/shipping">Shipping and returns</a><a href="https://hudsonsoapco.ca/policies/privacy-policy">Privacy</a><a href="https://hudsonsoapco.ca/policies/terms-of-service">Terms</a><a href="https://hudsonsoapco.ca/fr" lang="fr">Français</a></nav>
+  </div>
+  <div class="foot-end"><span>© 2026 Hudson Soap Co. Prices in Canadian dollars.</span><span>Design preview. The official store is <a href="https://hudsonsoapco.ca">hudsonsoapco.ca</a></span><span><a href="https://www.instagram.com/hudson.soap.co/">Instagram</a><a href="https://www.facebook.com/hudson.soap.co">Facebook</a></span></div>
+</footer>
+
+<dialog id="menu" class="drawer left" aria-label="Menu"></dialog>
+<dialog id="cart" class="drawer" aria-label="Cart"></dialog>
+<dialog id="zoom" aria-label="Enlarged photo"></dialog>
+<div id="live" class="sr" role="status"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
